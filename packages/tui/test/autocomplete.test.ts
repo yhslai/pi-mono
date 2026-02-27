@@ -396,5 +396,26 @@ describe("CombinedAutocompleteProvider", () => {
 			const applied = provider.applyCompletion([line], 0, cursorCol, item!, result!.prefix);
 			assert.strictEqual(applied.lines[0], '"my folder/test.txt"');
 		});
+
+		test("uses forward slashes in completion values on Windows", () => {
+			if (process.platform !== "win32") {
+				return;
+			}
+
+			setupFolder(baseDir, {
+				files: {
+					"src/utils/file.ts": "export {};",
+				},
+			});
+
+			const provider = new CombinedAutocompleteProvider([], baseDir);
+			const line = "src/u";
+			const result = provider.getForceFileSuggestions([line], 0, line.length);
+
+			assert.notEqual(result, null, "Should return suggestions for nested path");
+			const values = result?.items.map((item) => item.value) ?? [];
+			assert.ok(values.includes("src/utils/"));
+			assert.ok(values.every((value) => !value.includes("\\")));
+		});
 	});
 });

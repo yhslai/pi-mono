@@ -68,20 +68,28 @@ function parsePathPrefix(prefix: string): { rawPrefix: string; isAtPrefix: boole
 	return { rawPrefix: prefix, isAtPrefix: false, isQuotedPrefix: false };
 }
 
+function normalizeCompletionPath(path: string): string {
+	if (process.platform !== "win32") {
+		return path;
+	}
+	return path.replace(/\\/g, "/");
+}
+
 function buildCompletionValue(
 	path: string,
 	options: { isDirectory: boolean; isAtPrefix: boolean; isQuotedPrefix: boolean },
 ): string {
-	const needsQuotes = options.isQuotedPrefix || path.includes(" ");
+	const normalizedPath = normalizeCompletionPath(path);
+	const needsQuotes = options.isQuotedPrefix || normalizedPath.includes(" ");
 	const prefix = options.isAtPrefix ? "@" : "";
 
 	if (!needsQuotes) {
-		return `${prefix}${path}`;
+		return `${prefix}${normalizedPath}`;
 	}
 
 	const openQuote = `${prefix}"`;
 	const closeQuote = '"';
-	return `${openQuote}${path}${closeQuote}`;
+	return `${openQuote}${normalizedPath}${closeQuote}`;
 }
 
 // Use fd to walk directory tree (fast, respects .gitignore)

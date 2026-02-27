@@ -104,6 +104,54 @@ describe("CombinedAutocompleteProvider", () => {
 				assert.strictEqual(result.prefix, "/", "Prefix should be '/'");
 			}
 		});
+
+		it("triggers completion for absolute paths on the current platform", () => {
+			const baseDir = mkdtempSync(join(tmpdir(), "pi-autocomplete-abs-"));
+			try {
+				setupFolder(baseDir, {
+					dirs: ["src"],
+					files: {
+						"src/file.ts": "export {};",
+					},
+				});
+
+				const provider = new CombinedAutocompleteProvider([], baseDir);
+				// Simulate typing an absolute path prefix that should complete to "src/"
+				const line = join(baseDir, "sr");
+				const result = provider.getForceFileSuggestions([line], 0, line.length);
+
+				assert.notEqual(result, null, "Should trigger for absolute paths");
+				assert.strictEqual(result?.prefix, line);
+			} finally {
+				rmSync(baseDir, { recursive: true, force: true });
+			}
+		});
+
+		it("treats colon as a regular filename character on Unix", () => {
+			if (process.platform === "win32") {
+				return;
+			}
+
+			const baseDir = mkdtempSync(join(tmpdir(), "pi-autocomplete-colon-"));
+			try {
+				setupFolder(baseDir, {
+					dirs: ["C:"],
+					files: {
+						"C:/file.txt": "content",
+					},
+				});
+
+				const provider = new CombinedAutocompleteProvider([], baseDir);
+				const line = "C:";
+				const result = provider.getForceFileSuggestions([line], 0, line.length);
+
+				assert.notEqual(result, null, "Should complete a directory literally named 'C:' on Unix");
+				const values = result?.items.map((item) => item.value) ?? [];
+				assert.ok(values.includes("C:/"));
+			} finally {
+				rmSync(baseDir, { recursive: true, force: true });
+			}
+		});
 	});
 
 	describe("fd @ file suggestions", { skip: !isFdInstalled }, () => {
